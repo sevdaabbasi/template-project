@@ -17,8 +17,13 @@ public class LoginCommandValidator : AbstractValidator<LoginCommand>
 {
     public LoginCommandValidator()
     {
-        RuleFor(x => x.PhoneNumber).NotEmpty().WithMessage("Telefon numarası zorunludur.");
-        RuleFor(x => x.Code).NotEmpty().WithMessage("SMS doğrulama kodu zorunludur.").Length(6).WithMessage("Kod 6 haneli olmalıdır.");
+        RuleFor(x => x.PhoneNumber)
+            .NotEmpty().WithMessage("Telefon numarası zorunludur.")
+            .MinimumLength(10).WithMessage("Geçerli bir telefon numarası giriniz.");
+
+        RuleFor(x => x.Code)
+            .NotEmpty().WithMessage("SMS doğrulama kodu zorunludur.")
+            .Matches(@"^\d{6}$").WithMessage("SMS doğrulama kodu 6 haneli rakamlardan oluşmalıdır.");
     }
 }
 

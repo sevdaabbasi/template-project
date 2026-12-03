@@ -15,7 +15,9 @@ public class RequestLoginOtpCommandValidator : AbstractValidator<RequestLoginOtp
 {
     public RequestLoginOtpCommandValidator()
     {
-        RuleFor(x => x.PhoneNumber).NotEmpty().WithMessage("Telefon numarası zorunludur.");
+        RuleFor(x => x.PhoneNumber)
+            .NotEmpty().WithMessage("Telefon numarası zorunludur.")
+            .MinimumLength(10).WithMessage("Geçerli bir telefon numarası giriniz.");
     }
 }
 

@@ -1,12 +1,7 @@
-﻿namespace BuildingBlocks.Tests;
+namespace BuildingBlocks.Tests;
 
 public class Tests
 {
-    [SetUp]
-    public void Setup()
-    {
-    }
-
     [Test]
     public void Test1()
     {

@@ -1,5 +1,6 @@
 using BuildingBlocks.Application.Abstractions;
 using BuildingBlocks.Domain.Exceptions;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Modules.Events.Application.Abstractions;
 using Modules.Events.Application.DTOs;
@@ -7,6 +8,18 @@ using Modules.Events.Application.DTOs;
 namespace Modules.Events.Application.Features.Events;
 
 public record JoinEventCommand(Guid EventId, Guid UserId) : ICommand<EventDto>;
+
+public class JoinEventCommandValidator : AbstractValidator<JoinEventCommand>
+{
+    public JoinEventCommandValidator()
+    {
+        RuleFor(x => x.EventId)
+            .NotEmpty().WithMessage("Etkinlik kimliği zorunludur.");
+
+        RuleFor(x => x.UserId)
+            .NotEmpty().WithMessage("Kullanıcı kimliği zorunludur.");
+    }
+}
 
 public class JoinEventCommandHandler : ICommandHandler<JoinEventCommand, EventDto>
 {
@@ -56,6 +69,18 @@ public class JoinEventCommandHandler : ICommandHandler<JoinEventCommand, EventDt
 
 public record LeaveEventCommand(Guid EventId, Guid UserId) : ICommand;
 
+public class LeaveEventCommandValidator : AbstractValidator<LeaveEventCommand>
+{
+    public LeaveEventCommandValidator()
+    {
+        RuleFor(x => x.EventId)
+            .NotEmpty().WithMessage("Etkinlik kimliği zorunludur.");
+
+        RuleFor(x => x.UserId)
+            .NotEmpty().WithMessage("Kullanıcı kimliği zorunludur.");
+    }
+}
+
 public class LeaveEventCommandHandler : ICommandHandler<LeaveEventCommand>
 {
     private readonly IEventsDbContext _context;
@@ -85,6 +110,15 @@ public record ParticipantDto(
 );
 
 public record GetEventParticipantsQuery(Guid EventId) : IQuery<List<ParticipantDto>>;
+
+public class GetEventParticipantsQueryValidator : AbstractValidator<GetEventParticipantsQuery>
+{
+    public GetEventParticipantsQueryValidator()
+    {
+        RuleFor(x => x.EventId)
+            .NotEmpty().WithMessage("Etkinlik kimliği zorunludur.");
+    }
+}
 
 public class GetEventParticipantsQueryHandler : IQueryHandler<GetEventParticipantsQuery, List<ParticipantDto>>
 {

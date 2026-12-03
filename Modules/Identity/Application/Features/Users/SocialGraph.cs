@@ -1,5 +1,6 @@
 using BuildingBlocks.Application.Abstractions;
 using BuildingBlocks.Domain.Exceptions;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Modules.Identity.Application.Abstractions;
 using Modules.Identity.Application.DTOs;
@@ -12,6 +13,22 @@ public record FollowUserCommand(
     Guid FollowerId,
     Guid FollowedId
 ) : ICommand<bool>;
+
+public class FollowUserCommandValidator : AbstractValidator<FollowUserCommand>
+{
+    public FollowUserCommandValidator()
+    {
+        RuleFor(x => x.FollowerId)
+            .NotEmpty().WithMessage("Takip eden kullanıcı kimliği zorunludur.");
+
+        RuleFor(x => x.FollowedId)
+            .NotEmpty().WithMessage("Takip edilecek kullanıcı kimliği zorunludur.");
+
+        RuleFor(x => x)
+            .Must(x => x.FollowerId != x.FollowedId)
+            .WithMessage("Kendinizi takip edemezsiniz.");
+    }
+}
 
 public class FollowUserCommandHandler : ICommandHandler<FollowUserCommand, bool>
 {
@@ -63,6 +80,22 @@ public record UnfollowUserCommand(
     Guid FollowedId
 ) : ICommand<bool>;
 
+public class UnfollowUserCommandValidator : AbstractValidator<UnfollowUserCommand>
+{
+    public UnfollowUserCommandValidator()
+    {
+        RuleFor(x => x.FollowerId)
+            .NotEmpty().WithMessage("Takipçi kullanıcı kimliği zorunludur.");
+
+        RuleFor(x => x.FollowedId)
+            .NotEmpty().WithMessage("Takipten çıkarılacak kullanıcı kimliği zorunludur.");
+
+        RuleFor(x => x)
+            .Must(x => x.FollowerId != x.FollowedId)
+            .WithMessage("Kendinizi takipten çıkaramazsınız.");
+    }
+}
+
 public class UnfollowUserCommandHandler : ICommandHandler<UnfollowUserCommand, bool>
 {
     private readonly IIdentityDbContext _context;
@@ -99,6 +132,18 @@ public class UnfollowUserCommandHandler : ICommandHandler<UnfollowUserCommand, b
 #region Get Followers / Following
 public record GetFollowersQuery(Guid TargetUserId, Guid CurrentUserId) : IQuery<List<UserFollowerDto>>;
 
+public class GetFollowersQueryValidator : AbstractValidator<GetFollowersQuery>
+{
+    public GetFollowersQueryValidator()
+    {
+        RuleFor(x => x.TargetUserId)
+            .NotEmpty().WithMessage("Kullanıcı kimliği zorunludur.");
+
+        RuleFor(x => x.CurrentUserId)
+            .NotEmpty().WithMessage("Mevcut kullanıcı kimliği zorunludur.");
+    }
+}
+
 public class GetFollowersQueryHandler : IQueryHandler<GetFollowersQuery, List<UserFollowerDto>>
 {
     private readonly IIdentityDbContext _context;
@@ -132,6 +177,18 @@ public class GetFollowersQueryHandler : IQueryHandler<GetFollowersQuery, List<Us
 }
 
 public record GetFollowingQuery(Guid TargetUserId, Guid CurrentUserId) : IQuery<List<UserFollowerDto>>;
+
+public class GetFollowingQueryValidator : AbstractValidator<GetFollowingQuery>
+{
+    public GetFollowingQueryValidator()
+    {
+        RuleFor(x => x.TargetUserId)
+            .NotEmpty().WithMessage("Kullanıcı kimliği zorunludur.");
+
+        RuleFor(x => x.CurrentUserId)
+            .NotEmpty().WithMessage("Mevcut kullanıcı kimliği zorunludur.");
+    }
+}
 
 public class GetFollowingQueryHandler : IQueryHandler<GetFollowingQuery, List<UserFollowerDto>>
 {

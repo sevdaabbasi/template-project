@@ -20,9 +20,13 @@ public class CompleteOnboardingCommandValidator : AbstractValidator<CompleteOnbo
 {
     public CompleteOnboardingCommandValidator()
     {
-        RuleFor(x => x.UserId).NotEmpty();
-        RuleFor(x => x.CityId).GreaterThan(0).WithMessage("Geçerli bir şehir seçiniz.");
-        RuleFor(x => x.InterestIds).NotEmpty().WithMessage("En az bir ilgi alanı seçmelisiniz.");
+        RuleFor(x => x.UserId)
+            .NotEmpty().WithMessage("Kullanıcı kimliği zorunludur.");
+        RuleFor(x => x.CityId)
+            .GreaterThan(0).WithMessage("Geçerli bir şehir seçiniz.");
+        RuleFor(x => x.InterestIds)
+            .NotEmpty().WithMessage("En az bir ilgi alanı seçmelisiniz.")
+            .Must(x => x != null && x.All(id => id > 0)).WithMessage("Geçersiz ilgi alanı seçimi.");
     }
 }
 
@@ -84,10 +88,21 @@ public class UpdateProfileCommandValidator : AbstractValidator<UpdateProfileComm
 {
     public UpdateProfileCommandValidator()
     {
-        RuleFor(x => x.UserId).NotEmpty();
-        RuleFor(x => x.FirstName).NotEmpty().WithMessage("Ad boş bırakılamaz.").MaximumLength(50);
-        RuleFor(x => x.LastName).NotEmpty().WithMessage("Soyad boş bırakılamaz.").MaximumLength(50);
-        RuleFor(x => x.Bio).MaximumLength(500);
+        RuleFor(x => x.UserId)
+            .NotEmpty().WithMessage("Kullanıcı kimliği zorunludur.");
+        RuleFor(x => x.FirstName)
+            .NotEmpty().WithMessage("Ad boş bırakılamaz.")
+            .MaximumLength(50).WithMessage("Ad en fazla 50 karakter olabilir.");
+        RuleFor(x => x.LastName)
+            .NotEmpty().WithMessage("Soyad boş bırakılamaz.")
+            .MaximumLength(50).WithMessage("Soyad en fazla 50 karakter olabilir.");
+        RuleFor(x => x.Bio)
+            .MaximumLength(500).WithMessage("Biyografi en fazla 500 karakter olabilir.");
+        RuleFor(x => x.DateOfBirth)
+            .Must(d => !d.HasValue || d.Value <= DateOnly.FromDateTime(DateTime.UtcNow)).WithMessage("Doğum tarihi gelecekte olamaz.")
+            .Must(d => !d.HasValue || d.Value.Year >= 1900).WithMessage("Geçerli bir doğum tarihi giriniz.");
+        RuleFor(x => x.Gender)
+            .IsInEnum().When(x => x.Gender.HasValue).WithMessage("Geçerli bir cinsiyet seçiniz.");
     }
 }
 
@@ -125,6 +140,18 @@ public record UpdateAvatarCommand(
     string AvatarUrl
 ) : ICommand<string>;
 
+public class UpdateAvatarCommandValidator : AbstractValidator<UpdateAvatarCommand>
+{
+    public UpdateAvatarCommandValidator()
+    {
+        RuleFor(x => x.UserId)
+            .NotEmpty().WithMessage("Kullanıcı kimliği zorunludur.");
+        RuleFor(x => x.AvatarUrl)
+            .NotEmpty().WithMessage("Avatar linki boş bırakılamaz.")
+            .MaximumLength(1000).WithMessage("Avatar linki en fazla 1000 karakter olabilir.");
+    }
+}
+
 public class UpdateAvatarCommandHandler : ICommandHandler<UpdateAvatarCommand, string>
 {
     private readonly IIdentityDbContext _context;
@@ -150,6 +177,15 @@ public class UpdateAvatarCommandHandler : ICommandHandler<UpdateAvatarCommand, s
 }
 
 public record GetMyProfileQuery(Guid UserId) : IQuery<UserDto>;
+
+public class GetMyProfileQueryValidator : AbstractValidator<GetMyProfileQuery>
+{
+    public GetMyProfileQueryValidator()
+    {
+        RuleFor(x => x.UserId)
+            .NotEmpty().WithMessage("Kullanıcı kimliği zorunludur.");
+    }
+}
 
 public class GetMyProfileQueryHandler : IQueryHandler<GetMyProfileQuery, UserDto>
 {
@@ -178,6 +214,15 @@ public class GetMyProfileQueryHandler : IQueryHandler<GetMyProfileQuery, UserDto
 }
 
 public record GetUserProfileByIdQuery(Guid TargetUserId) : IQuery<UserDto>;
+
+public class GetUserProfileByIdQueryValidator : AbstractValidator<GetUserProfileByIdQuery>
+{
+    public GetUserProfileByIdQueryValidator()
+    {
+        RuleFor(x => x.TargetUserId)
+            .NotEmpty().WithMessage("Kullanıcı kimliği zorunludur.");
+    }
+}
 
 public class GetUserProfileByIdQueryHandler : IQueryHandler<GetUserProfileByIdQuery, UserDto>
 {

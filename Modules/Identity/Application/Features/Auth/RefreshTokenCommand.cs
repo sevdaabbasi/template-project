@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BuildingBlocks.Application.Abstractions;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Modules.Identity.Application.Abstractions;
 using Modules.Identity.Application.Common;
@@ -10,6 +11,18 @@ using static BuildingBlocks.Infrastructure.Exceptions.GlobalExceptionHandler;
 namespace Modules.Identity.Application.Features.Auth;
 
 public record RefreshTokenCommand(string AccessToken, string RefreshToken) : ICommand<AuthResponseDto>;
+
+public class RefreshTokenCommandValidator : AbstractValidator<RefreshTokenCommand>
+{
+    public RefreshTokenCommandValidator()
+    {
+        RuleFor(x => x.AccessToken)
+            .NotEmpty().WithMessage("Access token boş olamaz.");
+
+        RuleFor(x => x.RefreshToken)
+            .NotEmpty().WithMessage("Refresh token boş olamaz.");
+    }
+}
 
 public class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCommand, AuthResponseDto>
 {

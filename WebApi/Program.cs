@@ -18,6 +18,38 @@ builder.Services.AddControllers(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddMemoryCache();
 
+// 1.1 CORS Yapılandırması (Frontend Erişimi İçin)
+const string frontendCorsPolicy = "FrontendCorsPolicy";
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(frontendCorsPolicy, policy =>
+    {
+        var configuredOrigins = builder.Configuration
+            .GetSection("Cors:AllowedOrigins")
+            .Get<string[]>() ?? ["http://localhost:3000", "http://localhost:5173", "http://localhost:4200"];
+
+        if (builder.Environment.IsDevelopment())
+        {
+            // Geliştirme ortamında esneklik: Tüm localhost ve yerel IP kökenlerine izin verir
+            policy.SetIsOriginAllowed(origin =>
+                  {
+                      var host = new Uri(origin).Host;
+                      return host is "localhost" or "127.0.0.1" || host.StartsWith("192.168.") || host.StartsWith("10.");
+                  })
+                  .AllowAnyMethod()
+                  .AllowAnyHeader()
+                  .AllowCredentials();
+        }
+        else
+        {
+            policy.WithOrigins(configuredOrigins)
+                  .AllowAnyMethod()
+                  .AllowAnyHeader()
+                  .AllowCredentials();
+        }
+    });
+});
+
 // 2. Token Blacklist & Hata Yönetimi Altyapısı
 builder.Services.AddScoped<ITokenBlacklistService, TokenBlacklistService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -61,6 +93,13 @@ builder.Services.AddSwaggerGen(options =>
             Array.Empty<string>()
         }
     });
+
+    // XML Dokümantasyon Yorumlarını Ekle (Controller ve DTO açıklamaları Swagger'da görünsün)
+    var xmlFiles = Directory.GetFiles(AppContext.BaseDirectory, "*.xml");
+    foreach (var xmlFile in xmlFiles)
+    {
+        options.IncludeXmlComments(xmlFile, includeControllerXmlComments: true);
+    }
 });
 
 // 5. Modüllerin Otomatik Keşfi ve Kaydı (IdentityModule, EventsModule vb.)
@@ -76,17 +115,22 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseMiddleware<CorrelationIdMiddleware>();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
 {
     app.UseSwagger();
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "CS Mobil API v1");
         c.RoutePrefix = string.Empty; // Swagger doğrudan ana sayfada açılsın
+        c.DisplayRequestDuration();   // İstek sürelerini UI üzerinde göster
+        c.EnableDeepLinking();        // Endpoint'lere doğrudan link verilebilmesini sağla
     });
 }
 
 app.UseHttpsRedirection();
+
+// CORS Middleware (UseAuthentication öncesinde çağrılmalıdır)
+app.UseCors(frontendCorsPolicy);
 
 app.UseAuthentication();
 app.UseMiddleware<TokenBlacklistMiddleware>();

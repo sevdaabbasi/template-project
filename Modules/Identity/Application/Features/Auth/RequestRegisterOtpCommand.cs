@@ -23,13 +23,30 @@ public class RequestRegisterOtpCommandValidator : AbstractValidator<RequestRegis
 {
     public RequestRegisterOtpCommandValidator()
     {
-        RuleFor(x => x.FirstName).NotEmpty().WithMessage("Ad zorunludur.").MaximumLength(50);
-        RuleFor(x => x.LastName).NotEmpty().WithMessage("Soyad zorunludur.").MaximumLength(50);
-        RuleFor(x => x.PhoneNumber).NotEmpty().WithMessage("Telefon numarası zorunludur.");
-        RuleFor(x => x.Email).NotEmpty().WithMessage("E-posta adresi zorunludur.").EmailAddress().WithMessage("Geçerli bir e-posta adresi giriniz.");
-        RuleFor(x => x.DateOfBirth).NotEmpty().WithMessage("Doğum tarihi zorunludur.")
-            .Must(d => d <= DateOnly.FromDateTime(DateTime.UtcNow)).WithMessage("Doğum tarihi gelecekte olamaz.");
-        RuleFor(x => x.Gender).IsInEnum().WithMessage("Geçerli bir cinsiyet seçiniz.");
+        RuleFor(x => x.FirstName)
+            .NotEmpty().WithMessage("Ad zorunludur.")
+            .MaximumLength(50).WithMessage("Ad en fazla 50 karakter olabilir.");
+
+        RuleFor(x => x.LastName)
+            .NotEmpty().WithMessage("Soyad zorunludur.")
+            .MaximumLength(50).WithMessage("Soyad en fazla 50 karakter olabilir.");
+
+        RuleFor(x => x.PhoneNumber)
+            .NotEmpty().WithMessage("Telefon numarası zorunludur.")
+            .MinimumLength(10).WithMessage("Geçerli bir telefon numarası giriniz.");
+
+        RuleFor(x => x.Email)
+            .NotEmpty().WithMessage("E-posta adresi zorunludur.")
+            .EmailAddress().WithMessage("Geçerli bir e-posta adresi giriniz.")
+            .MaximumLength(100).WithMessage("E-posta adresi en fazla 100 karakter olabilir.");
+
+        RuleFor(x => x.DateOfBirth)
+            .NotEmpty().WithMessage("Doğum tarihi zorunludur.")
+            .Must(d => d <= DateOnly.FromDateTime(DateTime.UtcNow)).WithMessage("Doğum tarihi gelecekte olamaz.")
+            .Must(d => d.Year >= 1900).WithMessage("Geçerli bir doğum tarihi giriniz.");
+
+        RuleFor(x => x.Gender)
+            .IsInEnum().WithMessage("Geçerli bir cinsiyet seçiniz.");
     }
 }
 
@@ -52,7 +69,7 @@ public class RequestRegisterOtpCommandHandler : ICommandHandler<RequestRegisterO
     public async Task<SendOtpResponseDto> Handle(RequestRegisterOtpCommand request, CancellationToken cancellationToken)
     {
         var normalizedPhone = User.NormalizePhoneNumber(request.PhoneNumber);
-        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var normalizedEmail = request.Email?.Trim().ToLowerInvariant() ?? string.Empty;
 
         var phoneExists = await _context.Users.AnyAsync(u => u.PhoneNumber == normalizedPhone, cancellationToken);
         if (phoneExists)

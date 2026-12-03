@@ -1,10 +1,21 @@
 using BuildingBlocks.Application.Abstractions;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Modules.Identity.Application.Abstractions;
 
 namespace Modules.Identity.Application.Features.Auth;
 
 public record LogoutCommand(string AccessToken, string RefreshToken) : ICommand;
+
+public class LogoutCommandValidator : AbstractValidator<LogoutCommand>
+{
+    public LogoutCommandValidator()
+    {
+        RuleFor(x => x)
+            .Must(x => !string.IsNullOrWhiteSpace(x.AccessToken) || !string.IsNullOrWhiteSpace(x.RefreshToken))
+            .WithMessage("Çıkış yapmak için access token veya refresh token belirtilmelidir.");
+    }
+}
 
 public class LogoutCommandHandler : ICommandHandler<LogoutCommand>
 {

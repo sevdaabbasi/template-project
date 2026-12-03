@@ -1,4 +1,5 @@
 using BuildingBlocks.Application.Abstractions;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Modules.Events.Application.Abstractions;
 using Modules.Events.Application.DTOs;
@@ -6,6 +7,18 @@ using Modules.Events.Application.DTOs;
 namespace Modules.Events.Application.Features.Events;
 
 public record GetEventsQuery(int? CityId = null, int? InterestId = null, Guid? CurrentUserId = null) : IQuery<List<EventDto>>;
+
+public class GetEventsQueryValidator : AbstractValidator<GetEventsQuery>
+{
+    public GetEventsQueryValidator()
+    {
+        RuleFor(x => x.CityId)
+            .GreaterThan(0).When(x => x.CityId.HasValue).WithMessage("Geçerli bir şehir kimliği giriniz.");
+
+        RuleFor(x => x.InterestId)
+            .GreaterThan(0).When(x => x.InterestId.HasValue).WithMessage("Geçerli bir ilgi alanı kimliği giriniz.");
+    }
+}
 
 public class GetEventsQueryHandler : IQueryHandler<GetEventsQuery, List<EventDto>>
 {

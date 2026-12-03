@@ -21,7 +21,29 @@ public class PreviewAnnouncementQueryValidator : AbstractValidator<PreviewAnnoun
 {
     public PreviewAnnouncementQueryValidator()
     {
-        RuleFor(x => x.Title).NotEmpty().WithMessage("Etkinlik başlığı boş bırakılamaz.");
+        RuleFor(x => x.Title)
+            .NotEmpty().WithMessage("Etkinlik başlığı boş bırakılamaz.")
+            .MaximumLength(200).WithMessage("Etkinlik başlığı en fazla 200 karakter olabilir.");
+
+        RuleFor(x => x.LocationName)
+            .MaximumLength(200).WithMessage("Konum adı en fazla 200 karakter olabilir.");
+
+        RuleFor(x => x.LocationUrl)
+            .MaximumLength(1000).WithMessage("Konum linki en fazla 1000 karakter olabilir.");
+
+        RuleFor(x => x.Capacity)
+            .GreaterThan(0).When(x => x.Capacity.HasValue).WithMessage("Kontenjan en az 1 kişi olmalıdır.");
+
+        RuleFor(x => x.Price)
+            .NotNull().WithMessage("Ücretli etkinliklerde fiyat belirtilmelidir.")
+            .GreaterThan(0).WithMessage("Ücretli etkinliklerde geçerli bir fiyat belirtilmelidir.")
+            .When(x => x.IsPaid);
+
+        RuleFor(x => x.GroupChatUrl)
+            .MaximumLength(1000).WithMessage("Grup sohbet linki en fazla 1000 karakter olabilir.");
+
+        RuleFor(x => x.ExtraNotes)
+            .MaximumLength(2000).WithMessage("Ek notlar en fazla 2000 karakter olabilir.");
     }
 }
 

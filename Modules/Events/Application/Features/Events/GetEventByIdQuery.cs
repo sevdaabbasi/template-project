@@ -1,5 +1,6 @@
 using BuildingBlocks.Application.Abstractions;
 using BuildingBlocks.Domain.Exceptions;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Modules.Events.Application.Abstractions;
 using Modules.Events.Application.DTOs;
@@ -7,6 +8,15 @@ using Modules.Events.Application.DTOs;
 namespace Modules.Events.Application.Features.Events;
 
 public record GetEventByIdQuery(Guid EventId, Guid? CurrentUserId = null) : IQuery<EventDto>;
+
+public class GetEventByIdQueryValidator : AbstractValidator<GetEventByIdQuery>
+{
+    public GetEventByIdQueryValidator()
+    {
+        RuleFor(x => x.EventId)
+            .NotEmpty().WithMessage("Etkinlik kimliği zorunludur.");
+    }
+}
 
 public class GetEventByIdQueryHandler : IQueryHandler<GetEventByIdQuery, EventDto>
 {
