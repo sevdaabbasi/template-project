@@ -12,6 +12,7 @@ public static class FirebaseExtensions
         var section = configuration.GetSection(FirebaseOptions.SectionName);
         services.Configure<FirebaseOptions>(section);
         services.AddHttpClient();
+        services.AddScoped<IFirestoreRestClient, FirestoreRestClient>();
 
         var options = section.Get<FirebaseOptions>() ?? new FirebaseOptions();
 

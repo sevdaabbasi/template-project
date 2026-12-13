@@ -1,4 +1,5 @@
 using BuildingBlocks.Application.Abstractions;
+using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Domain.Exceptions;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -69,10 +70,12 @@ public class UpdateEventCommandValidator : AbstractValidator<UpdateEventCommand>
 public class UpdateEventCommandHandler : ICommandHandler<UpdateEventCommand, EventDto>
 {
     private readonly IEventsDbContext _context;
+    private readonly IEventDispatcher? _eventDispatcher;
 
-    public UpdateEventCommandHandler(IEventsDbContext context)
+    public UpdateEventCommandHandler(IEventsDbContext context, IEventDispatcher? eventDispatcher = null)
     {
         _context = context;
+        _eventDispatcher = eventDispatcher;
     }
 
     public async Task<EventDto> Handle(UpdateEventCommand request, CancellationToken cancellationToken)
@@ -113,6 +116,13 @@ public class UpdateEventCommandHandler : ICommandHandler<UpdateEventCommand, Eve
         }
 
         await _context.SaveChangesAsync(cancellationToken);
+
+        if (_eventDispatcher is not null)
+        {
+            await _eventDispatcher.PublishAsync(
+                new EventChatUpdatedIntegrationEvent(ev.Id, ev.Title),
+                cancellationToken);
+        }
 
         return EventMapper.ToDto(ev, request.OrganizerId);
     }

@@ -1,4 +1,5 @@
 using BuildingBlocks.Application.Abstractions;
+using BuildingBlocks.Application.Messaging;
 using FluentValidation;
 using Modules.Events.Application.Abstractions;
 using Modules.Events.Application.Common;
@@ -78,10 +79,12 @@ public class CreateEventCommandValidator : AbstractValidator<CreateEventCommand>
 public class CreateEventCommandHandler : ICommandHandler<CreateEventCommand, EventDto>
 {
     private readonly IEventsDbContext _context;
+    private readonly IEventDispatcher? _eventDispatcher;
 
-    public CreateEventCommandHandler(IEventsDbContext context)
+    public CreateEventCommandHandler(IEventsDbContext context, IEventDispatcher? eventDispatcher = null)
     {
         _context = context;
+        _eventDispatcher = eventDispatcher;
     }
 
     public async Task<EventDto> Handle(CreateEventCommand request, CancellationToken cancellationToken)
@@ -112,6 +115,13 @@ public class CreateEventCommandHandler : ICommandHandler<CreateEventCommand, Eve
 
         await _context.Events.AddAsync(ev, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
+
+        if (_eventDispatcher is not null)
+        {
+            await _eventDispatcher.PublishAsync(
+                new EventChatCreatedIntegrationEvent(ev.Id, ev.OrganizerId, ev.Title),
+                cancellationToken);
+        }
 
         return EventMapper.ToDto(ev);
     }

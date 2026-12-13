@@ -1,4 +1,5 @@
 using BuildingBlocks.Application.Abstractions;
+using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Domain.Exceptions;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -27,10 +28,12 @@ public class CancelEventCommandValidator : AbstractValidator<CancelEventCommand>
 public class CancelEventCommandHandler : ICommandHandler<CancelEventCommand>
 {
     private readonly IEventsDbContext _context;
+    private readonly IEventDispatcher? _eventDispatcher;
 
-    public CancelEventCommandHandler(IEventsDbContext context)
+    public CancelEventCommandHandler(IEventsDbContext context, IEventDispatcher? eventDispatcher = null)
     {
         _context = context;
+        _eventDispatcher = eventDispatcher;
     }
 
     public async Task Handle(CancelEventCommand request, CancellationToken cancellationToken)
@@ -46,5 +49,12 @@ public class CancelEventCommandHandler : ICommandHandler<CancelEventCommand>
 
         ev.Cancel(request.Reason);
         await _context.SaveChangesAsync(cancellationToken);
+
+        if (_eventDispatcher is not null)
+        {
+            await _eventDispatcher.PublishAsync(
+                new EventCancelledIntegrationEvent(ev.Id, request.Reason),
+                cancellationToken);
+        }
     }
 }

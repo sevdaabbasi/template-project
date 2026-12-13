@@ -71,6 +71,7 @@ public class EventRuleConfiguration : IEntityTypeConfiguration<EventRule>
         builder.ToTable("EventRules", "events");
 
         builder.HasKey(r => r.Id);
+        builder.Property(r => r.Id).ValueGeneratedNever();
 
         builder.Property(r => r.RuleText)
             .IsRequired()
@@ -85,6 +86,7 @@ public class EventParticipantConfiguration : IEntityTypeConfiguration<EventParti
         builder.ToTable("EventParticipants", "events");
 
         builder.HasKey(ep => ep.Id);
+        builder.Property(ep => ep.Id).ValueGeneratedNever();
 
         builder.HasIndex(ep => new { ep.EventId, ep.UserId })
             .IsUnique();
@@ -98,6 +100,7 @@ public class EventWaitlistEntryConfiguration : IEntityTypeConfiguration<EventWai
         builder.ToTable("EventWaitlistEntries", "events");
 
         builder.HasKey(w => w.Id);
+        builder.Property(w => w.Id).ValueGeneratedNever();
 
         builder.HasIndex(w => new { w.EventId, w.UserId })
             .IsUnique();
@@ -111,6 +114,7 @@ public class EventCommentConfiguration : IEntityTypeConfiguration<EventComment>
         builder.ToTable("EventComments", "events");
 
         builder.HasKey(c => c.Id);
+        builder.Property(c => c.Id).ValueGeneratedNever();
 
         builder.Property(c => c.Content)
             .IsRequired()
@@ -125,6 +129,7 @@ public class EventReviewConfiguration : IEntityTypeConfiguration<EventReview>
         builder.ToTable("EventReviews", "events");
 
         builder.HasKey(r => r.Id);
+        builder.Property(r => r.Id).ValueGeneratedNever();
 
         builder.Property(r => r.Comment)
             .HasMaxLength(1000);

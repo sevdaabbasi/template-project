@@ -1,8 +1,10 @@
 using BuildingBlocks.Application.Abstractions;
+using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Domain.Exceptions;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Modules.Events.Application.Abstractions;
+using Modules.Events.Application.Common;
 using Modules.Events.Application.DTOs;
 
 namespace Modules.Events.Application.Features.Events;
@@ -24,10 +26,12 @@ public class JoinEventCommandValidator : AbstractValidator<JoinEventCommand>
 public class JoinEventCommandHandler : ICommandHandler<JoinEventCommand, EventDto>
 {
     private readonly IEventsDbContext _context;
+    private readonly IEventDispatcher? _eventDispatcher;
 
-    public JoinEventCommandHandler(IEventsDbContext context)
+    public JoinEventCommandHandler(IEventsDbContext context, IEventDispatcher? eventDispatcher = null)
     {
         _context = context;
+        _eventDispatcher = eventDispatcher;
     }
 
     public async Task<EventDto> Handle(JoinEventCommand request, CancellationToken cancellationToken)
@@ -44,27 +48,14 @@ public class JoinEventCommandHandler : ICommandHandler<JoinEventCommand, EventDt
         ev.AddParticipant(request.UserId);
         await _context.SaveChangesAsync(cancellationToken);
 
-        return new EventDto(
-            ev.Id,
-            ev.OrganizerId,
-            ev.Title,
-            ev.EventDate,
-            ev.LocationUrl,
-            ev.LocationName,
-            ev.CityId,
-            ev.InterestId,
-            ev.Capacity,
-            ev.IsPaid,
-            ev.Price,
-            ev.GroupChatUrl,
-            ev.ExtraNotes,
-            ev.Status,
-            ev.Rules.Select(r => new EventRuleDto(r.Id, r.RuleText, r.IsCustom, r.DisplayOrder)).ToList(),
-            ev.GenerateWhatsAppAnnouncement(),
-            ev.Participants.Count,
-            true,
-            ev.CreatedAt
-        );
+        if (_eventDispatcher is not null)
+        {
+            await _eventDispatcher.PublishAsync(
+                new EventParticipantJoinedIntegrationEvent(ev.Id, request.UserId),
+                cancellationToken);
+        }
+
+        return EventMapper.ToDto(ev, request.UserId);
     }
 }
 
@@ -85,10 +76,12 @@ public class LeaveEventCommandValidator : AbstractValidator<LeaveEventCommand>
 public class LeaveEventCommandHandler : ICommandHandler<LeaveEventCommand>
 {
     private readonly IEventsDbContext _context;
+    private readonly IEventDispatcher? _eventDispatcher;
 
-    public LeaveEventCommandHandler(IEventsDbContext context)
+    public LeaveEventCommandHandler(IEventsDbContext context, IEventDispatcher? eventDispatcher = null)
     {
         _context = context;
+        _eventDispatcher = eventDispatcher;
     }
 
     public async Task Handle(LeaveEventCommand request, CancellationToken cancellationToken)
@@ -101,8 +94,22 @@ public class LeaveEventCommandHandler : ICommandHandler<LeaveEventCommand>
         if (ev == null)
             throw new NotFoundException("Etkinlik bulunamadı.");
 
-        ev.RemoveParticipantAndPromoteNext(request.UserId);
+        var promotedUserId = ev.RemoveParticipantAndPromoteNext(request.UserId);
         await _context.SaveChangesAsync(cancellationToken);
+
+        if (_eventDispatcher is not null)
+        {
+            await _eventDispatcher.PublishAsync(
+                new EventParticipantLeftIntegrationEvent(ev.Id, request.UserId),
+                cancellationToken);
+
+            if (promotedUserId.HasValue)
+            {
+                await _eventDispatcher.PublishAsync(
+                    new EventParticipantJoinedIntegrationEvent(ev.Id, promotedUserId.Value),
+                    cancellationToken);
+            }
+        }
     }
 }
 

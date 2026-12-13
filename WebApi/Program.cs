@@ -4,6 +4,7 @@ using BuildingBlocks.Infrastructure.Authentication;
 using BuildingBlocks.Infrastructure.Exceptions;
 using BuildingBlocks.Infrastructure.Firebase;
 using BuildingBlocks.Infrastructure.Logging;
+using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Infrastructure.Modules;
 using MediatR;
 using Microsoft.OpenApi.Models;
@@ -56,9 +57,10 @@ builder.Services.AddScoped<ITokenBlacklistService, TokenBlacklistService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-// 3. MediatR Pipeline Davranışları
+// 3. MediatR Pipeline Davranışları & Event Dispatcher
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
+builder.Services.AddScoped<IEventDispatcher, InMemoryEventDispatcher>();
 
 // 4. Swagger Yapılandırması (JWT Bearer Destekli)
 builder.Services.AddSwaggerGen(options =>
@@ -105,11 +107,12 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddFirebase(builder.Configuration);
 
-// 5. Modüllerin Otomatik Keşfi ve Kaydı (IdentityModule, EventsModule vb.)
+// 5. Modüllerin Otomatik Keşfi ve Kaydı (IdentityModule, EventsModule, ChatModule vb.)
 builder.Services.AddModules(
     builder.Configuration,
     typeof(IdentityModule).Assembly,
-    typeof(Modules.Events.Infrastructure.EventsModule).Assembly
+    typeof(Modules.Events.Infrastructure.EventsModule).Assembly,
+    typeof(Modules.Chat.Infrastructure.ChatModule).Assembly
 );
 
 var app = builder.Build();

@@ -81,6 +81,7 @@ public class UserBlockConfiguration : IEntityTypeConfiguration<UserBlock>
         builder.ToTable("UserBlocks", "identity");
 
         builder.HasKey(ub => ub.Id);
+        builder.Property(ub => ub.Id).ValueGeneratedNever();
 
         builder.HasIndex(ub => new { ub.BlockerId, ub.BlockedId })
             .IsUnique();
@@ -94,6 +95,7 @@ public class UserReportConfiguration : IEntityTypeConfiguration<UserReport>
         builder.ToTable("UserReports", "identity");
 
         builder.HasKey(ur => ur.Id);
+        builder.Property(ur => ur.Id).ValueGeneratedNever();
 
         builder.Property(ur => ur.Reason)
             .IsRequired()
