@@ -33,7 +33,7 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// 2. Adım: Kullanıcı 6 haneli SMS kodunu girdiğinde çağrılır.
+    /// 2. Adım: Kullanıcı  haneli SMS kodunu girdiğinde çağrılır.
     /// Kod doğrulanır ve kullanıcı İLK KEZ burada veritabanına kaydedilir.
     /// </summary>
     [HttpPost("register/confirm")]
@@ -72,12 +72,21 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("firebase-token")]
+    [Authorize]
+    public async Task<ActionResult<FirebaseTokenResponseDto>> CreateFirebaseToken(CancellationToken cancellationToken)
+    {
+        var currentUserId = User.GetUserId();
+        var result = await _sender.Send(new CreateFirebaseCustomTokenCommand(currentUserId), cancellationToken);
+        return Ok(result);
+    }
+
     /// <summary>
     /// Süresi dolan Access Token'ı yenilemek için kullanılır.
     /// </summary>
     [HttpPost("refresh-token")]
     [AllowAnonymous]
-    public async Task<ActionResult<AuthResponseDto>> RefreshToken(
+    public async Task<ActionResult<RefreshTokenResponseDto>> RefreshToken(
         [FromBody] RefreshTokenCommand command,
         CancellationToken cancellationToken)
     {

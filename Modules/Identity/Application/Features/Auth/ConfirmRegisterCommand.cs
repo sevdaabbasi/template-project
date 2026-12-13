@@ -3,7 +3,6 @@ using BuildingBlocks.Domain.Exceptions;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Modules.Identity.Application.Abstractions;
-using Modules.Identity.Application.Common;
 using Modules.Identity.Application.DTOs;
 using Modules.Identity.Domain.Entities;
 using static BuildingBlocks.Infrastructure.Exceptions.GlobalExceptionHandler;
@@ -26,7 +25,7 @@ public class ConfirmRegisterCommandValidator : AbstractValidator<ConfirmRegister
 
         RuleFor(x => x.Code)
             .NotEmpty().WithMessage("SMS doğrulama kodu zorunludur.")
-            .Matches(@"^\d{6}$").WithMessage("SMS doğrulama kodu 6 haneli rakamlardan oluşmalıdır.");
+            .Matches(@"^\d{5}$").WithMessage("SMS doğrulama kodu 5 haneli rakamlardan oluşmalıdır.");
     }
 }
 
@@ -35,17 +34,20 @@ public class ConfirmRegisterCommandHandler : ICommandHandler<ConfirmRegisterComm
     private readonly IIdentityDbContext _context;
     private readonly ISmsOtpService _smsOtpService;
     private readonly ITokenService _tokenService;
+    private readonly IFirebaseTokenService _firebaseTokenService;
     private readonly ICacheService _cache;
 
     public ConfirmRegisterCommandHandler(
         IIdentityDbContext context,
         ISmsOtpService smsOtpService,
         ITokenService tokenService,
+        IFirebaseTokenService firebaseTokenService,
         ICacheService cache)
     {
         _context = context;
         _smsOtpService = smsOtpService;
         _tokenService = tokenService;
+        _firebaseTokenService = firebaseTokenService;
         _cache = cache;
     }
 
@@ -70,13 +72,14 @@ public class ConfirmRegisterCommandHandler : ICommandHandler<ConfirmRegisterComm
 
         var (accessToken, refreshToken, expiresAt) = _tokenService.GenerateTokens(user);
         user.AddRefreshToken(refreshToken, DateTime.UtcNow.AddDays(30));
+        var customToken = await _firebaseTokenService.CreateCustomTokenAsync(user, cancellationToken);
 
         await _context.Users.AddAsync(user, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
         await _cache.RemoveAsync(cacheKey, cancellationToken);
 
-        return new AuthResponseDto(accessToken, refreshToken, expiresAt, UserMapper.ToDto(user));
+        return new AuthResponseDto(accessToken, refreshToken, customToken, expiresAt, user.IsOnboarded);
     }
 }
 

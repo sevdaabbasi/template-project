@@ -2,6 +2,7 @@ using BuildingBlocks.Application.Abstractions;
 using BuildingBlocks.Application.Behaviors;
 using BuildingBlocks.Infrastructure.Authentication;
 using BuildingBlocks.Infrastructure.Exceptions;
+using BuildingBlocks.Infrastructure.Firebase;
 using BuildingBlocks.Infrastructure.Logging;
 using BuildingBlocks.Infrastructure.Modules;
 using MediatR;
@@ -101,6 +102,8 @@ builder.Services.AddSwaggerGen(options =>
         options.IncludeXmlComments(xmlFile, includeControllerXmlComments: true);
     }
 });
+
+builder.Services.AddFirebase(builder.Configuration);
 
 // 5. Modüllerin Otomatik Keşfi ve Kaydı (IdentityModule, EventsModule vb.)
 builder.Services.AddModules(

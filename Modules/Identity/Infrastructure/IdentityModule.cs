@@ -72,6 +72,7 @@ public class IdentityModule : IModule
 
         // 3. Servisler (Şifresiz SMS OTP, JWT & Dağıtık Önbellek)
         services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IFirebaseTokenService, FirebaseTokenService>();
         services.AddScoped<ISmsOtpService, MockSmsOtpService>();
         services.AddScoped<ICacheService, DistributedCacheService>();
 

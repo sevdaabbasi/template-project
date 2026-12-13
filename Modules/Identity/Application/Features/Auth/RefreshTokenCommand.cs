@@ -3,14 +3,12 @@ using BuildingBlocks.Application.Abstractions;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Modules.Identity.Application.Abstractions;
-using Modules.Identity.Application.Common;
 using Modules.Identity.Application.DTOs;
-using Modules.Identity.Domain.Entities;
 using static BuildingBlocks.Infrastructure.Exceptions.GlobalExceptionHandler;
 
 namespace Modules.Identity.Application.Features.Auth;
 
-public record RefreshTokenCommand(string AccessToken, string RefreshToken) : ICommand<AuthResponseDto>;
+public record RefreshTokenCommand(string AccessToken, string RefreshToken) : ICommand<RefreshTokenResponseDto>;
 
 public class RefreshTokenCommandValidator : AbstractValidator<RefreshTokenCommand>
 {
@@ -24,7 +22,7 @@ public class RefreshTokenCommandValidator : AbstractValidator<RefreshTokenComman
     }
 }
 
-public class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCommand, AuthResponseDto>
+public class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCommand, RefreshTokenResponseDto>
 {
     private readonly IIdentityDbContext _context;
     private readonly ITokenService _tokenService;
@@ -35,7 +33,7 @@ public class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCommand, A
         _tokenService = tokenService;
     }
 
-    public async Task<AuthResponseDto> Handle(RefreshTokenCommand request, CancellationToken cancellationToken)
+    public async Task<RefreshTokenResponseDto> Handle(RefreshTokenCommand request, CancellationToken cancellationToken)
     {
         var principal = _tokenService.GetPrincipalFromExpiredToken(request.AccessToken);
         if (principal is null)
@@ -46,8 +44,6 @@ public class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCommand, A
             throw new InvalidCredentialsException();
 
         var user = await _context.Users
-            .Include(u => u.City)
-            .Include(u => u.UserInterests).ThenInclude(ui => ui.Interest)
             .Include(u => u.RefreshTokens)
             .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
 
@@ -65,6 +61,6 @@ public class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCommand, A
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        return new AuthResponseDto(accessToken, newRefreshToken, expiresAt, UserMapper.ToDto(user));
+        return new RefreshTokenResponseDto(accessToken, newRefreshToken, expiresAt);
     }
 }

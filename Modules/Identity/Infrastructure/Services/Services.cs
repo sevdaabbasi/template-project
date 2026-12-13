@@ -18,8 +18,8 @@ public class MockSmsOtpService : ISmsOtpService
 
     public async Task<string> SendOtpAsync(string phoneNumber, string purpose, CancellationToken cancellationToken = default)
     {
-        // Geliştirme ve mobil test kolaylığı için sabit/kolay kod "123456"
-        var code = "123456";
+        // Geliştirme ve mobil test kolaylığı için sabit/kolay kod "12345"
+        var code = "12345";
 
         // Aynı telefon + amaç için önceki bekleyen OTP'leri geçersiz kıl
         var existingOtps = await _context.SmsOtpVerifications
@@ -42,8 +42,8 @@ public class MockSmsOtpService : ISmsOtpService
 
     public async Task<bool> VerifyOtpAsync(string phoneNumber, string code, string purpose, CancellationToken cancellationToken = default)
     {
-        // Geliştirme ortamında test kodu 123456 her zaman geçerlidir
-        if (code == "123456")
+        // Geliştirme ortamında test kodu 12345 her zaman geçerlidir
+        if (code == "12345")
         {
             return true;
         }

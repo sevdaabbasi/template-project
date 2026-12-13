@@ -3,7 +3,6 @@ using BuildingBlocks.Domain.Exceptions;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Modules.Identity.Application.Abstractions;
-using Modules.Identity.Application.Common;
 using Modules.Identity.Application.DTOs;
 using Modules.Identity.Domain.Entities;
 using static BuildingBlocks.Infrastructure.Exceptions.GlobalExceptionHandler;
@@ -23,7 +22,7 @@ public class LoginCommandValidator : AbstractValidator<LoginCommand>
 
         RuleFor(x => x.Code)
             .NotEmpty().WithMessage("SMS doğrulama kodu zorunludur.")
-            .Matches(@"^\d{6}$").WithMessage("SMS doğrulama kodu 6 haneli rakamlardan oluşmalıdır.");
+            .Matches(@"^\d{5}$").WithMessage("SMS doğrulama kodu 5 haneli rakamlardan oluşmalıdır.");
     }
 }
 
@@ -32,12 +31,18 @@ public class LoginCommandHandler : ICommandHandler<LoginCommand, AuthResponseDto
     private readonly IIdentityDbContext _context;
     private readonly ISmsOtpService _smsOtpService;
     private readonly ITokenService _tokenService;
+    private readonly IFirebaseTokenService _firebaseTokenService;
 
-    public LoginCommandHandler(IIdentityDbContext context, ISmsOtpService smsOtpService, ITokenService tokenService)
+    public LoginCommandHandler(
+        IIdentityDbContext context,
+        ISmsOtpService smsOtpService,
+        ITokenService tokenService,
+        IFirebaseTokenService firebaseTokenService)
     {
         _context = context;
         _smsOtpService = smsOtpService;
         _tokenService = tokenService;
+        _firebaseTokenService = firebaseTokenService;
     }
 
     public async Task<AuthResponseDto> Handle(LoginCommand request, CancellationToken cancellationToken)
@@ -49,8 +54,6 @@ public class LoginCommandHandler : ICommandHandler<LoginCommand, AuthResponseDto
             throw new ValidationException("SMS doğrulama kodu geçersiz veya süresi dolmuş.");
 
         var user = await _context.Users
-            .Include(u => u.City)
-            .Include(u => u.UserInterests).ThenInclude(ui => ui.Interest)
             .Include(u => u.RefreshTokens)
             .FirstOrDefaultAsync(u => u.PhoneNumber == normalizedPhone, cancellationToken);
 
@@ -62,10 +65,11 @@ public class LoginCommandHandler : ICommandHandler<LoginCommand, AuthResponseDto
 
         var (accessToken, refreshToken, expiresAt) = _tokenService.GenerateTokens(user);
         user.AddRefreshToken(refreshToken, DateTime.UtcNow.AddDays(30));
+        var customToken = await _firebaseTokenService.CreateCustomTokenAsync(user, cancellationToken);
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        return new AuthResponseDto(accessToken, refreshToken, expiresAt, UserMapper.ToDto(user));
+        return new AuthResponseDto(accessToken, refreshToken, customToken, expiresAt, user.IsOnboarded);
     }
 }
 

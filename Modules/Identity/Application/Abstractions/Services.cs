@@ -15,3 +15,15 @@ public interface ISmsOtpService
     Task<string> SendOtpAsync(string phoneNumber, string purpose, CancellationToken cancellationToken = default);
     Task<bool> VerifyOtpAsync(string phoneNumber, string code, string purpose, CancellationToken cancellationToken = default);
 }
+
+public interface IFirebaseTokenService
+{
+    Task<string> CreateCustomTokenAsync(
+        User user,
+        CancellationToken cancellationToken = default);
+
+    Task<string> CreateCustomTokenAsync(
+        Guid userId,
+        IDictionary<string, object>? claims = null,
+        CancellationToken cancellationToken = default);
+}

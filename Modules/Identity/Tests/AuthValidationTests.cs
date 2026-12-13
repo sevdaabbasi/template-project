@@ -112,8 +112,8 @@ public class AuthValidationTests
 
     [TestCase("")]
     [TestCase("123")]
-    [TestCase("abcdef")]
-    [TestCase("1234567")]
+    [TestCase("abcde")]
+    [TestCase("123456")]
     public void ConfirmRegister_InvalidOtpCode_ShouldHaveValidationError(string code)
     {
         // Arrange
@@ -130,12 +130,28 @@ public class AuthValidationTests
     public void ConfirmRegister_ValidCode_ShouldNotHaveErrors()
     {
         // Arrange
-        var command = new ConfirmRegisterCommand("05551234567", "123456");
+        var command = new ConfirmRegisterCommand("05551234567", "12345");
 
         // Act
         var result = _confirmRegisterValidator.TestValidate(command);
 
         // Assert
+        result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Test]
+    public void CreateFirebaseCustomToken_EmptyUserId_ShouldHaveValidationError()
+    {
+        var validator = new CreateFirebaseCustomTokenCommandValidator();
+        var result = validator.TestValidate(new CreateFirebaseCustomTokenCommand(Guid.Empty));
+        result.ShouldHaveValidationErrorFor(x => x.UserId);
+    }
+
+    [Test]
+    public void CreateFirebaseCustomToken_ValidUserId_ShouldNotHaveErrors()
+    {
+        var validator = new CreateFirebaseCustomTokenCommandValidator();
+        var result = validator.TestValidate(new CreateFirebaseCustomTokenCommand(Guid.NewGuid()));
         result.ShouldNotHaveAnyValidationErrors();
     }
 

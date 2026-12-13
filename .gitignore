@@ -153,3 +153,14 @@ coverage/
 *.pid
 *.seed
 *.stackdump
+
+
+
+############################################
+# Firebase
+############################################
+
+*firebase-adminsdk*.json
+firebase-service-account.json
+firebase-credentials.json
+firebase.json

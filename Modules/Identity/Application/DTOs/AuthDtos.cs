@@ -5,8 +5,15 @@ namespace Modules.Identity.Application.DTOs;
 public record AuthResponseDto(
     string AccessToken,
     string RefreshToken,
+    string CustomToken,
     DateTime ExpiresAt,
-    UserDto User
+    bool IsOnboarded
+);
+
+public record RefreshTokenResponseDto(
+    string AccessToken,
+    string RefreshToken,
+    DateTime ExpiresAt
 );
 
 public record SendOtpResponseDto(
@@ -45,4 +52,10 @@ public record PendingRegistrationDraft(
     string Email,
     DateOnly DateOfBirth,
     Gender Gender
+);
+
+public record FirebaseTokenResponseDto(
+    string CustomToken,
+    int ExpiresInSeconds,
+    DateTime ExpiresAt
 );
