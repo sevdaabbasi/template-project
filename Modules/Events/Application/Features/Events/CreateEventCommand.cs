@@ -1,6 +1,7 @@
 using BuildingBlocks.Application.Abstractions;
 using FluentValidation;
 using Modules.Events.Application.Abstractions;
+using Modules.Events.Application.Common;
 using Modules.Events.Application.DTOs;
 using Modules.Events.Domain.Entities;
 
@@ -19,7 +20,9 @@ public record CreateEventCommand(
     decimal? Price = null,
     string? GroupChatUrl = null,
     string? ExtraNotes = null,
-    List<CreateEventRuleRequest>? Rules = null
+    List<CreateEventRuleRequest>? Rules = null,
+    double? Latitude = null,
+    double? Longitude = null
 ) : ICommand<EventDto>;
 
 public class CreateEventCommandValidator : AbstractValidator<CreateEventCommand>
@@ -95,7 +98,9 @@ public class CreateEventCommandHandler : ICommandHandler<CreateEventCommand, Eve
             request.IsPaid,
             request.Price,
             request.GroupChatUrl,
-            request.ExtraNotes);
+            request.ExtraNotes,
+            request.Latitude,
+            request.Longitude);
 
         if (request.Rules != null && request.Rules.Any())
         {
@@ -108,28 +113,6 @@ public class CreateEventCommandHandler : ICommandHandler<CreateEventCommand, Eve
         await _context.Events.AddAsync(ev, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
-        var announcementText = ev.GenerateWhatsAppAnnouncement();
-
-        return new EventDto(
-            ev.Id,
-            ev.OrganizerId,
-            ev.Title,
-            ev.EventDate,
-            ev.LocationUrl,
-            ev.LocationName,
-            ev.CityId,
-            ev.InterestId,
-            ev.Capacity,
-            ev.IsPaid,
-            ev.Price,
-            ev.GroupChatUrl,
-            ev.ExtraNotes,
-            ev.Status,
-            ev.Rules.Select(r => new EventRuleDto(r.Id, r.RuleText, r.IsCustom, r.DisplayOrder)).ToList(),
-            announcementText,
-            0,
-            false,
-            ev.CreatedAt
-        );
+        return EventMapper.ToDto(ev);
     }
 }

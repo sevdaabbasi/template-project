@@ -36,7 +36,7 @@ public class RequestLoginOtpCommandHandler : ICommandHandler<RequestLoginOtpComm
     {
         var normalizedPhone = User.NormalizePhoneNumber(request.PhoneNumber);
 
-        var userExists = await _context.Users.AnyAsync(u => u.PhoneNumber == normalizedPhone, cancellationToken);
+        var userExists = await _context.Users.AnyAsync(u => u.PhoneNumber == normalizedPhone && !u.IsDeleted, cancellationToken);
         if (!userExists)
             throw new NotFoundException("Bu telefon numarasına ait bir hesap bulunamadı. Lütfen önce kayıt olun.");
 

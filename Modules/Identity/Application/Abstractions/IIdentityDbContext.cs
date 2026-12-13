@@ -11,6 +11,8 @@ public interface IIdentityDbContext
     DbSet<UserInterest> UserInterests { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<UserFollower> UserFollowers { get; }
+    DbSet<UserBlock> UserBlocks { get; }
+    DbSet<UserReport> UserReports { get; }
     DbSet<SmsOtpVerification> SmsOtpVerifications { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

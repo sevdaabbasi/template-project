@@ -103,10 +103,11 @@ public class AuthController : ControllerBase
         [FromBody] LogoutRequest request,
         CancellationToken cancellationToken)
     {
+        var currentUserId = User.GetUserId();
         var authHeader = Request.Headers["Authorization"].ToString();
         var accessToken = authHeader.StartsWith("Bearer ") ? authHeader.Substring("Bearer ".Length).Trim() : string.Empty;
 
-        await _sender.Send(new LogoutCommand(accessToken, request.RefreshToken), cancellationToken);
+        await _sender.Send(new LogoutCommand(currentUserId, accessToken, request.RefreshToken), cancellationToken);
         return Ok(new { message = "Başarıyla çıkış yapıldı." });
     }
 }

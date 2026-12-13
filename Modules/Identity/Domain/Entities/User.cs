@@ -29,6 +29,9 @@ public class User : AggregateRoot<Guid>
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
     public bool IsActive { get; private set; } = true;
+    public DateTime? DeactivatedAt { get; private set; }
+    public bool IsDeleted { get; private set; }
+    public DateTime? DeletedAt { get; private set; }
 
     private readonly List<UserInterest> _userInterests = new();
     public IReadOnlyCollection<UserInterest> UserInterests => _userInterests.AsReadOnly();
@@ -118,6 +121,61 @@ public class User : AggregateRoot<Guid>
     {
         var existingToken = _refreshTokens.FirstOrDefault(x => x.Token == token);
         existingToken?.Revoke();
+    }
+
+    public void RevokeAllRefreshTokens()
+    {
+        foreach (var token in _refreshTokens.Where(t => t.IsActive))
+        {
+            token.Revoke();
+        }
+    }
+
+    public void Deactivate()
+    {
+        IsActive = false;
+        DeactivatedAt = DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
+        RevokeAllRefreshTokens();
+    }
+
+    public void SetActiveStatus(bool isActive)
+    {
+        if (IsDeleted && isActive)
+            throw new InvalidOperationException("Silinmiş bir hesap tekrar aktifleştirilemez.");
+
+        IsActive = isActive;
+        DeactivatedAt = isActive ? null : DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
+
+        if (!isActive)
+            RevokeAllRefreshTokens();
+    }
+
+    public void DeleteAndAnonymize()
+    {
+        IsDeleted = true;
+        IsActive = false;
+        DeletedAt = DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
+
+        FirstName = "Silinmiş";
+        LastName = "Kullanıcı";
+        PhoneNumber = $"deleted_{Id:N}";
+        Email = $"deleted_{Id:N}@deleted.local";
+        Bio = null;
+        AvatarUrl = null;
+        DateOfBirth = null;
+        CityId = null;
+
+        _userInterests.Clear();
+        RevokeAllRefreshTokens();
+    }
+
+    public void ChangeRole(UserRole role)
+    {
+        Role = role;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void SetCsPlus(bool isCsPlus)

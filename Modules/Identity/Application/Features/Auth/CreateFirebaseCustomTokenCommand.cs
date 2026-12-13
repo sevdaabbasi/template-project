@@ -22,13 +22,16 @@ public class CreateFirebaseCustomTokenCommandHandler : ICommandHandler<CreateFir
 {
     private readonly IIdentityDbContext _context;
     private readonly IFirebaseTokenService _firebaseTokenService;
+    private readonly IFirestoreChatUserSyncService _chatUserSyncService;
 
     public CreateFirebaseCustomTokenCommandHandler(
         IIdentityDbContext context,
-        IFirebaseTokenService firebaseTokenService)
+        IFirebaseTokenService firebaseTokenService,
+        IFirestoreChatUserSyncService chatUserSyncService)
     {
         _context = context;
         _firebaseTokenService = firebaseTokenService;
+        _chatUserSyncService = chatUserSyncService;
     }
 
     public async Task<FirebaseTokenResponseDto> Handle(
@@ -37,7 +40,7 @@ public class CreateFirebaseCustomTokenCommandHandler : ICommandHandler<CreateFir
     {
         var user = await _context.Users
             .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Id == request.UserId, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Id == request.UserId && !u.IsDeleted, cancellationToken);
 
         if (user is null)
             throw new NotFoundException("Kullanıcı bulunamadı.");
@@ -46,6 +49,7 @@ public class CreateFirebaseCustomTokenCommandHandler : ICommandHandler<CreateFir
             throw new UnauthorizedAccessException("Hesabınız aktif değil.");
 
         var customToken = await _firebaseTokenService.CreateCustomTokenAsync(user, cancellationToken);
+        await _chatUserSyncService.SyncUserStatusAsync(user, isActive: true, cancellationToken);
 
         return new FirebaseTokenResponseDto(
             CustomToken: customToken,

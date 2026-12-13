@@ -142,6 +142,89 @@ public class UsersController : ControllerBase
         var result = await _sender.Send(new GetFollowingQuery(id, currentUserId), cancellationToken);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Belirtilen kullanıcıyı engeller ve varsa karşılıklı takibi kaldırır.
+    /// </summary>
+    [HttpPost("{id:guid}/block")]
+    public async Task<IActionResult> BlockUser(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        var currentUserId = User.GetUserId();
+        var result = await _sender.Send(new BlockUserCommand(currentUserId, id), cancellationToken);
+        return Ok(new { success = result, message = "Kullanıcı engellendi." });
+    }
+
+    /// <summary>
+    /// Belirtilen kullanıcının engelini kaldırır.
+    /// </summary>
+    [HttpDelete("{id:guid}/block")]
+    public async Task<IActionResult> UnblockUser(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        var currentUserId = User.GetUserId();
+        var result = await _sender.Send(new UnblockUserCommand(currentUserId, id), cancellationToken);
+        return Ok(new { success = result, message = "Kullanıcı engeli kaldırıldı." });
+    }
+
+    /// <summary>
+    /// Engellenen kullanıcıları listeler.
+    /// </summary>
+    [HttpGet("me/blocked")]
+    public async Task<ActionResult<List<BlockedUserDto>>> GetBlockedUsers(CancellationToken cancellationToken)
+    {
+        var currentUserId = User.GetUserId();
+        var result = await _sender.Send(new GetBlockedUsersQuery(currentUserId), cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Belirtilen kullanıcıyı topluluk kurallarına aykırılık nedeniyle şikayet eder.
+    /// </summary>
+    [HttpPost("{id:guid}/report")]
+    public async Task<IActionResult> ReportUser(
+        [FromRoute] Guid id,
+        [FromBody] ReportUserRequest request,
+        CancellationToken cancellationToken)
+    {
+        var currentUserId = User.GetUserId();
+        var reportId = await _sender.Send(
+            new ReportUserCommand(currentUserId, id, request.Reason, request.Details),
+            cancellationToken);
+        return Ok(new { reportId, message = "Şikayetiniz alınmıştır." });
+    }
+
+    /// <summary>
+    /// Mevcut kullanıcının hesabını geçici olarak dondurur.
+    /// </summary>
+    [HttpPost("me/deactivate")]
+    public async Task<IActionResult> DeactivateAccount(CancellationToken cancellationToken)
+    {
+        var currentUserId = User.GetUserId();
+        await _sender.Send(new DeactivateAccountCommand(currentUserId, ExtractAccessToken()), cancellationToken);
+        return Ok(new { message = "Hesabınız dondurulmuştur." });
+    }
+
+    /// <summary>
+    /// Mevcut kullanıcının hesabını kalıcı olarak anonimleştirip siler (KVKK/GDPR).
+    /// </summary>
+    [HttpDelete("me")]
+    public async Task<IActionResult> DeleteAccount(CancellationToken cancellationToken)
+    {
+        var currentUserId = User.GetUserId();
+        await _sender.Send(new DeleteAccountCommand(currentUserId, ExtractAccessToken()), cancellationToken);
+        return Ok(new { message = "Hesabınız kalıcı olarak silinmiştir." });
+    }
+
+    private string ExtractAccessToken()
+    {
+        var authHeader = Request.Headers["Authorization"].ToString();
+        return authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+            ? authHeader["Bearer ".Length..].Trim()
+            : string.Empty;
+    }
 }
 
 public record OnboardingRequest(int CityId, List<int> InterestIds);
@@ -152,4 +235,5 @@ public record UpdateProfileRequest(
     DateOnly? DateOfBirth = null,
     Gender? Gender = null);
 public record UpdateAvatarRequest(string AvatarUrl);
+public record ReportUserRequest(string Reason, string? Details = null);
 

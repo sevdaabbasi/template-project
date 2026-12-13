@@ -173,13 +173,39 @@ public class AuthValidationTests
     public void Logout_BothTokensEmpty_ShouldHaveValidationError()
     {
         // Arrange
-        var command = new LogoutCommand("", "");
+        var command = new LogoutCommand(Guid.NewGuid(), "", "");
 
         // Act
         var result = _logoutValidator.TestValidate(command);
 
         // Assert
         Assert.That(result.IsValid, Is.False);
+    }
+
+    [Test]
+    public void BlockUser_SameUserId_ShouldHaveValidationError()
+    {
+        var userId = Guid.NewGuid();
+        var validator = new BlockUserCommandValidator();
+        var result = validator.TestValidate(new BlockUserCommand(userId, userId));
+        Assert.That(result.IsValid, Is.False);
+    }
+
+    [Test]
+    public void ReportUser_EmptyReason_ShouldHaveValidationError()
+    {
+        var validator = new ReportUserCommandValidator();
+        var result = validator.TestValidate(new ReportUserCommand(Guid.NewGuid(), Guid.NewGuid(), ""));
+        result.ShouldHaveValidationErrorFor(x => x.Reason);
+    }
+
+    [Test]
+    public void ReviewUserReport_PendingStatus_ShouldHaveValidationError()
+    {
+        var validator = new Modules.Identity.Application.Features.Admin.ReviewUserReportCommandValidator();
+        var result = validator.TestValidate(
+            new Modules.Identity.Application.Features.Admin.ReviewUserReportCommand(Guid.NewGuid(), Guid.NewGuid(), ReportStatus.Pending));
+        result.ShouldHaveValidationErrorFor(x => x.Status);
     }
 
     [Test]

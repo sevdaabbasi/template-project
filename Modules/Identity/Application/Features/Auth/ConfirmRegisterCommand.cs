@@ -35,6 +35,7 @@ public class ConfirmRegisterCommandHandler : ICommandHandler<ConfirmRegisterComm
     private readonly ISmsOtpService _smsOtpService;
     private readonly ITokenService _tokenService;
     private readonly IFirebaseTokenService _firebaseTokenService;
+    private readonly IFirestoreChatUserSyncService _chatUserSyncService;
     private readonly ICacheService _cache;
 
     public ConfirmRegisterCommandHandler(
@@ -42,12 +43,14 @@ public class ConfirmRegisterCommandHandler : ICommandHandler<ConfirmRegisterComm
         ISmsOtpService smsOtpService,
         ITokenService tokenService,
         IFirebaseTokenService firebaseTokenService,
+        IFirestoreChatUserSyncService chatUserSyncService,
         ICacheService cache)
     {
         _context = context;
         _smsOtpService = smsOtpService;
         _tokenService = tokenService;
         _firebaseTokenService = firebaseTokenService;
+        _chatUserSyncService = chatUserSyncService;
         _cache = cache;
     }
 
@@ -77,6 +80,7 @@ public class ConfirmRegisterCommandHandler : ICommandHandler<ConfirmRegisterComm
         await _context.Users.AddAsync(user, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
+        await _chatUserSyncService.SyncUserStatusAsync(user, isActive: true, cancellationToken);
         await _cache.RemoveAsync(cacheKey, cancellationToken);
 
         return new AuthResponseDto(accessToken, refreshToken, customToken, expiresAt, user.IsOnboarded);

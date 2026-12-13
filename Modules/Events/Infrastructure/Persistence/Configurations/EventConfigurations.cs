@@ -32,6 +32,9 @@ public class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property(e => e.ExtraNotes)
             .HasMaxLength(2000);
 
+        builder.Property(e => e.CheckInCode)
+            .HasMaxLength(20);
+
         builder.HasMany(e => e.Rules)
             .WithOne()
             .HasForeignKey(r => r.EventId)
@@ -40,6 +43,21 @@ public class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.HasMany(e => e.Participants)
             .WithOne()
             .HasForeignKey(p => p.EventId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(e => e.WaitlistEntries)
+            .WithOne()
+            .HasForeignKey(w => w.EventId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(e => e.Comments)
+            .WithOne()
+            .HasForeignKey(c => c.EventId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(e => e.Reviews)
+            .WithOne()
+            .HasForeignKey(r => r.EventId)
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Ignore(e => e.DomainEvents);
@@ -69,6 +87,49 @@ public class EventParticipantConfiguration : IEntityTypeConfiguration<EventParti
         builder.HasKey(ep => ep.Id);
 
         builder.HasIndex(ep => new { ep.EventId, ep.UserId })
+            .IsUnique();
+    }
+}
+
+public class EventWaitlistEntryConfiguration : IEntityTypeConfiguration<EventWaitlistEntry>
+{
+    public void Configure(EntityTypeBuilder<EventWaitlistEntry> builder)
+    {
+        builder.ToTable("EventWaitlistEntries", "events");
+
+        builder.HasKey(w => w.Id);
+
+        builder.HasIndex(w => new { w.EventId, w.UserId })
+            .IsUnique();
+    }
+}
+
+public class EventCommentConfiguration : IEntityTypeConfiguration<EventComment>
+{
+    public void Configure(EntityTypeBuilder<EventComment> builder)
+    {
+        builder.ToTable("EventComments", "events");
+
+        builder.HasKey(c => c.Id);
+
+        builder.Property(c => c.Content)
+            .IsRequired()
+            .HasMaxLength(1000);
+    }
+}
+
+public class EventReviewConfiguration : IEntityTypeConfiguration<EventReview>
+{
+    public void Configure(EntityTypeBuilder<EventReview> builder)
+    {
+        builder.ToTable("EventReviews", "events");
+
+        builder.HasKey(r => r.Id);
+
+        builder.Property(r => r.Comment)
+            .HasMaxLength(1000);
+
+        builder.HasIndex(r => new { r.EventId, r.UserId })
             .IsUnique();
     }
 }

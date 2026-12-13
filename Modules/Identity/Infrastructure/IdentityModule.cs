@@ -70,10 +70,22 @@ public class IdentityModule : IModule
         services.AddScoped<IIdentityDbContext>(sp => sp.GetRequiredService<IdentityDbContext>());
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<IdentityDbContext>());
 
-        // 3. Servisler (Şifresiz SMS OTP, JWT & Dağıtık Önbellek)
+        // 3. Servisler (SMS OTP, JWT, Firebase & Dağıtık Önbellek)
+        var smsSection = configuration.GetSection(SmsOptions.SectionName);
+        services.Configure<SmsOptions>(smsSection);
+        var smsOptions = smsSection.Get<SmsOptions>() ?? new SmsOptions();
+
+        if (string.Equals(smsOptions.Provider, "Netgsm", StringComparison.OrdinalIgnoreCase))
+            services.AddScoped<ISmsSender, NetgsmSmsSender>();
+        else if (string.Equals(smsOptions.Provider, "Twilio", StringComparison.OrdinalIgnoreCase))
+            services.AddScoped<ISmsSender, TwilioSmsSender>();
+        else
+            services.AddScoped<ISmsSender, MockSmsSender>();
+
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IFirebaseTokenService, FirebaseTokenService>();
-        services.AddScoped<ISmsOtpService, MockSmsOtpService>();
+        services.AddScoped<IFirestoreChatUserSyncService, FirestoreChatUserSyncService>();
+        services.AddScoped<ISmsOtpService, SmsOtpService>();
         services.AddScoped<ICacheService, DistributedCacheService>();
 
         // 4. MediatR & FluentValidation (Application katmanı handler ve validatörleri)

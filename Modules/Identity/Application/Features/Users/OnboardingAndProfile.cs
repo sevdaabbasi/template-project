@@ -56,7 +56,7 @@ public class CompleteOnboardingCommandHandler : ICommandHandler<CompleteOnboardi
             .Include(u => u.City)
             .Include(u => u.UserInterests)
                 .ThenInclude(ui => ui.Interest)
-            .FirstOrDefaultAsync(u => u.Id == request.UserId, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Id == request.UserId && !u.IsDeleted, cancellationToken);
 
         if (user == null)
         {
@@ -121,7 +121,7 @@ public class UpdateProfileCommandHandler : ICommandHandler<UpdateProfileCommand,
             .Include(u => u.City)
             .Include(u => u.UserInterests)
                 .ThenInclude(ui => ui.Interest)
-            .FirstOrDefaultAsync(u => u.Id == request.UserId, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Id == request.UserId && !u.IsDeleted, cancellationToken);
 
         if (user == null)
         {
@@ -202,7 +202,7 @@ public class GetMyProfileQueryHandler : IQueryHandler<GetMyProfileQuery, UserDto
             .Include(u => u.City)
             .Include(u => u.UserInterests)
                 .ThenInclude(ui => ui.Interest)
-            .FirstOrDefaultAsync(u => u.Id == request.UserId, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Id == request.UserId && !u.IsDeleted, cancellationToken);
 
         if (user == null)
         {
@@ -239,7 +239,7 @@ public class GetUserProfileByIdQueryHandler : IQueryHandler<GetUserProfileByIdQu
             .Include(u => u.City)
             .Include(u => u.UserInterests)
                 .ThenInclude(ui => ui.Interest)
-            .FirstOrDefaultAsync(u => u.Id == request.TargetUserId && u.IsActive, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Id == request.TargetUserId && u.IsActive && !u.IsDeleted, cancellationToken);
 
         if (user == null)
         {

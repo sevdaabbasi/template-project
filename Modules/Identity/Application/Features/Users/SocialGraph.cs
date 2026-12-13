@@ -46,12 +46,22 @@ public class FollowUserCommandHandler : ICommandHandler<FollowUserCommand, bool>
             throw new InvalidOperationException("Kendinizi takip edemezsiniz.");
         }
 
-        var follower = await _context.Users.FirstOrDefaultAsync(u => u.Id == request.FollowerId, cancellationToken);
-        var followed = await _context.Users.FirstOrDefaultAsync(u => u.Id == request.FollowedId, cancellationToken);
+        var follower = await _context.Users.FirstOrDefaultAsync(u => u.Id == request.FollowerId && !u.IsDeleted, cancellationToken);
+        var followed = await _context.Users.FirstOrDefaultAsync(u => u.Id == request.FollowedId && u.IsActive && !u.IsDeleted, cancellationToken);
 
         if (follower == null || followed == null)
         {
             throw new NotFoundException("Kullanıcı bulunamadı.");
+        }
+
+        var isBlocked = await _context.UserBlocks.AnyAsync(
+            b => (b.BlockerId == request.FollowerId && b.BlockedId == request.FollowedId)
+              || (b.BlockerId == request.FollowedId && b.BlockedId == request.FollowerId),
+            cancellationToken);
+
+        if (isBlocked)
+        {
+            throw new InvalidOperationException("Engelleme nedeniyle bu kullanıcıyı takip edemezsiniz.");
         }
 
         var alreadyFollowing = await _context.UserFollowers

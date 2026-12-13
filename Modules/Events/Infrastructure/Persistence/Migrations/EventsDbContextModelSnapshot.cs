@@ -32,6 +32,10 @@ namespace Modules.Events.Infrastructure.Persistence.Migrations
                     b.Property<int?>("Capacity")
                         .HasColumnType("integer");
 
+                    b.Property<string>("CheckInCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<int?>("CityId")
                         .HasColumnType("integer");
 
@@ -55,6 +59,9 @@ namespace Modules.Events.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsPaid")
                         .HasColumnType("boolean");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("LocationName")
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)");
@@ -63,6 +70,9 @@ namespace Modules.Events.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
 
                     b.Property<Guid>("OrganizerId")
                         .HasColumnType("uuid");
@@ -87,11 +97,56 @@ namespace Modules.Events.Infrastructure.Persistence.Migrations
                     b.ToTable("Events", "events");
                 });
 
+            modelBuilder.Entity("Modules.Events.Domain.Entities.EventComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("ParentCommentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.ToTable("EventComments", "events");
+                });
+
             modelBuilder.Entity("Modules.Events.Domain.Entities.EventParticipant", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<double?>("CheckInLatitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("CheckInLongitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTime?>("CheckedInAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("EventId")
                         .HasColumnType("uuid");
@@ -108,6 +163,39 @@ namespace Modules.Events.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("EventParticipants", "events");
+                });
+
+            modelBuilder.Entity("Modules.Events.Domain.Entities.EventReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("EventReviews", "events");
                 });
 
             modelBuilder.Entity("Modules.Events.Domain.Entities.EventRule", b =>
@@ -137,10 +225,51 @@ namespace Modules.Events.Infrastructure.Persistence.Migrations
                     b.ToTable("EventRules", "events");
                 });
 
+            modelBuilder.Entity("Modules.Events.Domain.Entities.EventWaitlistEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("EventWaitlistEntries", "events");
+                });
+
+            modelBuilder.Entity("Modules.Events.Domain.Entities.EventComment", b =>
+                {
+                    b.HasOne("Modules.Events.Domain.Entities.Event", null)
+                        .WithMany("Comments")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Modules.Events.Domain.Entities.EventParticipant", b =>
                 {
                     b.HasOne("Modules.Events.Domain.Entities.Event", null)
                         .WithMany("Participants")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Modules.Events.Domain.Entities.EventReview", b =>
+                {
+                    b.HasOne("Modules.Events.Domain.Entities.Event", null)
+                        .WithMany("Reviews")
                         .HasForeignKey("EventId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -155,11 +284,26 @@ namespace Modules.Events.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Modules.Events.Domain.Entities.EventWaitlistEntry", b =>
+                {
+                    b.HasOne("Modules.Events.Domain.Entities.Event", null)
+                        .WithMany("WaitlistEntries")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Modules.Events.Domain.Entities.Event", b =>
                 {
+                    b.Navigation("Comments");
+
                     b.Navigation("Participants");
 
+                    b.Navigation("Reviews");
+
                     b.Navigation("Rules");
+
+                    b.Navigation("WaitlistEntries");
                 });
 #pragma warning restore 612, 618
         }

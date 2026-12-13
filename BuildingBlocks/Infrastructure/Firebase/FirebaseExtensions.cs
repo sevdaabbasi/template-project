@@ -11,32 +11,37 @@ public static class FirebaseExtensions
     {
         var section = configuration.GetSection(FirebaseOptions.SectionName);
         services.Configure<FirebaseOptions>(section);
+        services.AddHttpClient();
 
         var options = section.Get<FirebaseOptions>() ?? new FirebaseOptions();
 
         if (FirebaseApp.DefaultInstance is not null)
             return services;
 
-        GoogleCredential? credential = null;
+        ServiceAccountCredential? serviceAccount = null;
 
         if (!string.IsNullOrWhiteSpace(options.CredentialsJson))
         {
-            credential = GoogleCredential.FromJson(options.CredentialsJson);
+            serviceAccount = CredentialFactory.FromJson<ServiceAccountCredential>(options.CredentialsJson);
         }
         else if (!string.IsNullOrWhiteSpace(options.CredentialsPath))
         {
             if (!File.Exists(options.CredentialsPath))
                 throw new FileNotFoundException($"Firebase kimlik dosyası bulunamadı: {options.CredentialsPath}");
 
-            credential = GoogleCredential.FromFile(options.CredentialsPath);
+            serviceAccount = CredentialFactory.FromFile<ServiceAccountCredential>(options.CredentialsPath);
         }
 
-        if (credential is not null)
+        if (serviceAccount is not null)
         {
+            var projectId = string.IsNullOrWhiteSpace(options.ProjectId)
+                ? serviceAccount.ProjectId
+                : options.ProjectId;
+
             FirebaseApp.Create(new AppOptions
             {
-                Credential = credential,
-                ProjectId = string.IsNullOrWhiteSpace(options.ProjectId) ? null : options.ProjectId
+                Credential = serviceAccount.ToGoogleCredential(),
+                ProjectId = string.IsNullOrWhiteSpace(projectId) ? null : projectId
             });
         }
 

@@ -73,3 +73,33 @@ public class SmsOtpVerificationConfiguration : IEntityTypeConfiguration<SmsOtpVe
             .HasMaxLength(50);
     }
 }
+
+public class UserBlockConfiguration : IEntityTypeConfiguration<UserBlock>
+{
+    public void Configure(EntityTypeBuilder<UserBlock> builder)
+    {
+        builder.ToTable("UserBlocks", "identity");
+
+        builder.HasKey(ub => ub.Id);
+
+        builder.HasIndex(ub => new { ub.BlockerId, ub.BlockedId })
+            .IsUnique();
+    }
+}
+
+public class UserReportConfiguration : IEntityTypeConfiguration<UserReport>
+{
+    public void Configure(EntityTypeBuilder<UserReport> builder)
+    {
+        builder.ToTable("UserReports", "identity");
+
+        builder.HasKey(ur => ur.Id);
+
+        builder.Property(ur => ur.Reason)
+            .IsRequired()
+            .HasMaxLength(200);
+
+        builder.Property(ur => ur.Details)
+            .HasMaxLength(1000);
+    }
+}

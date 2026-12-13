@@ -14,6 +14,8 @@ public class IdentityDbContext : AppDbContextBase, IIdentityDbContext
     public DbSet<UserInterest> UserInterests => Set<UserInterest>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<UserFollower> UserFollowers => Set<UserFollower>();
+    public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
+    public DbSet<UserReport> UserReports => Set<UserReport>();
     public DbSet<SmsOtpVerification> SmsOtpVerifications => Set<SmsOtpVerification>();
 
     public IdentityDbContext(

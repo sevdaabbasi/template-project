@@ -1,27 +1,36 @@
+using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Modules.Identity.Application.Abstractions;
 using Modules.Identity.Domain.Entities;
 
 namespace Modules.Identity.Infrastructure.Services;
 
-public class MockSmsOtpService : ISmsOtpService
+public class SmsOtpService : ISmsOtpService
 {
     private readonly IIdentityDbContext _context;
-    private readonly ILogger<MockSmsOtpService> _logger;
+    private readonly ISmsSender _smsSender;
+    private readonly SmsOptions _smsOptions;
 
-    public MockSmsOtpService(IIdentityDbContext context, ILogger<MockSmsOtpService> logger)
+    public SmsOtpService(
+        IIdentityDbContext context,
+        ISmsSender smsSender,
+        IOptions<SmsOptions> smsOptions)
     {
         _context = context;
-        _logger = logger;
+        _smsSender = smsSender;
+        _smsOptions = smsOptions.Value;
     }
+
+    private bool IsMockProvider =>
+        string.Equals(_smsOptions.Provider, "Mock", StringComparison.OrdinalIgnoreCase);
 
     public async Task<string> SendOtpAsync(string phoneNumber, string purpose, CancellationToken cancellationToken = default)
     {
-        // Geliştirme ve mobil test kolaylığı için sabit/kolay kod "12345"
-        var code = "12345";
+        var code = IsMockProvider && !string.IsNullOrWhiteSpace(_smsOptions.DevFixedCode)
+            ? _smsOptions.DevFixedCode.Trim()
+            : RandomNumberGenerator.GetInt32(10000, 100000).ToString();
 
-        // Aynı telefon + amaç için önceki bekleyen OTP'leri geçersiz kıl
         var existingOtps = await _context.SmsOtpVerifications
             .Where(s => s.PhoneNumber == phoneNumber && s.Purpose == purpose && !s.IsVerified)
             .ToListAsync(cancellationToken);
@@ -33,17 +42,17 @@ public class MockSmsOtpService : ISmsOtpService
         await _context.SmsOtpVerifications.AddAsync(otpRecord, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("=================================================");
-        _logger.LogInformation(">>> [SMS OTP GÖNDERİLDİ] Tel: {Phone} | Kod: {Code} | Amaç: {Purpose} <<<", phoneNumber, code, purpose);
-        _logger.LogInformation("=================================================");
+        var message = $"CS Mobil doğrulama kodunuz: {code}. Kod 5 dakika geçerlidir.";
+        await _smsSender.SendAsync(phoneNumber, message, cancellationToken);
 
         return code;
     }
 
     public async Task<bool> VerifyOtpAsync(string phoneNumber, string code, string purpose, CancellationToken cancellationToken = default)
     {
-        // Geliştirme ortamında test kodu 12345 her zaman geçerlidir
-        if (code == "12345")
+        if (IsMockProvider &&
+            !string.IsNullOrWhiteSpace(_smsOptions.DevFixedCode) &&
+            string.Equals(code, _smsOptions.DevFixedCode.Trim(), StringComparison.Ordinal))
         {
             return true;
         }
@@ -53,7 +62,7 @@ public class MockSmsOtpService : ISmsOtpService
             .OrderByDescending(s => s.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (otpRecord == null)
+        if (otpRecord is null)
             return false;
 
         var isValid = otpRecord.Verify(code);

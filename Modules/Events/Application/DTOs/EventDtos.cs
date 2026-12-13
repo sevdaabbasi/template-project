@@ -50,3 +50,33 @@ public record PreviewAnnouncementRequest(
 );
 
 public record CancelEventRequest(string Reason);
+
+public record WaitlistEntryDto(Guid UserId, DateTime JoinedAt);
+
+public record EventCommentDto(
+    Guid Id,
+    Guid UserId,
+    Guid? ParentCommentId,
+    string Content,
+    DateTime CreatedAt
+);
+
+public record EventReviewDto(
+    Guid Id,
+    Guid UserId,
+    int Rating,
+    string? Comment,
+    DateTime CreatedAt
+);
+
+public record EventReviewsSummaryDto(
+    double AverageRating,
+    int TotalCount,
+    List<EventReviewDto> Reviews
+);
+
+public record CheckInResultDto(
+    Guid EventId,
+    Guid UserId,
+    DateTime CheckedInAt
+);

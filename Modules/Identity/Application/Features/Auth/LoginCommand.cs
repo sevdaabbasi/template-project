@@ -32,17 +32,20 @@ public class LoginCommandHandler : ICommandHandler<LoginCommand, AuthResponseDto
     private readonly ISmsOtpService _smsOtpService;
     private readonly ITokenService _tokenService;
     private readonly IFirebaseTokenService _firebaseTokenService;
+    private readonly IFirestoreChatUserSyncService _chatUserSyncService;
 
     public LoginCommandHandler(
         IIdentityDbContext context,
         ISmsOtpService smsOtpService,
         ITokenService tokenService,
-        IFirebaseTokenService firebaseTokenService)
+        IFirebaseTokenService firebaseTokenService,
+        IFirestoreChatUserSyncService chatUserSyncService)
     {
         _context = context;
         _smsOtpService = smsOtpService;
         _tokenService = tokenService;
         _firebaseTokenService = firebaseTokenService;
+        _chatUserSyncService = chatUserSyncService;
     }
 
     public async Task<AuthResponseDto> Handle(LoginCommand request, CancellationToken cancellationToken)
@@ -55,7 +58,7 @@ public class LoginCommandHandler : ICommandHandler<LoginCommand, AuthResponseDto
 
         var user = await _context.Users
             .Include(u => u.RefreshTokens)
-            .FirstOrDefaultAsync(u => u.PhoneNumber == normalizedPhone, cancellationToken);
+            .FirstOrDefaultAsync(u => u.PhoneNumber == normalizedPhone && !u.IsDeleted, cancellationToken);
 
         if (user is null)
             throw new NotFoundException("Kullanıcı bulunamadı. Lütfen önce kayıt olun.");
@@ -68,6 +71,8 @@ public class LoginCommandHandler : ICommandHandler<LoginCommand, AuthResponseDto
         var customToken = await _firebaseTokenService.CreateCustomTokenAsync(user, cancellationToken);
 
         await _context.SaveChangesAsync(cancellationToken);
+
+        await _chatUserSyncService.SyncUserStatusAsync(user, isActive: true, cancellationToken);
 
         return new AuthResponseDto(accessToken, refreshToken, customToken, expiresAt, user.IsOnboarded);
     }

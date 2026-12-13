@@ -35,6 +35,7 @@ public class JoinEventCommandHandler : ICommandHandler<JoinEventCommand, EventDt
         var ev = await _context.Events
             .Include(e => e.Rules)
             .Include(e => e.Participants)
+            .Include(e => e.WaitlistEntries)
             .FirstOrDefaultAsync(e => e.Id == request.EventId, cancellationToken);
 
         if (ev == null)
@@ -94,12 +95,13 @@ public class LeaveEventCommandHandler : ICommandHandler<LeaveEventCommand>
     {
         var ev = await _context.Events
             .Include(e => e.Participants)
+            .Include(e => e.WaitlistEntries)
             .FirstOrDefaultAsync(e => e.Id == request.EventId, cancellationToken);
 
         if (ev == null)
             throw new NotFoundException("Etkinlik bulunamadı.");
 
-        ev.RemoveParticipant(request.UserId);
+        ev.RemoveParticipantAndPromoteNext(request.UserId);
         await _context.SaveChangesAsync(cancellationToken);
     }
 }
